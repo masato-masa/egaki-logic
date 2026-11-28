@@ -1,13 +1,16 @@
 // 絵（scripts/art.ts）から src/levels.json を作る。
 //   npm run levels
 // 各絵が「論理だけで解ける（= 唯一解）」でなければ、1〜2 マスだけ変えて整える。
-// 変えたマスは edited に残す（絵が崩れすぎていないか目で見るため）。
+// さらに、ワールドが進むほど「考えの連鎖が深い」面になるよう、絵の縁の 3 マス以内を変えて
+// 目標の深さ（scripts/difficulty.ts の depth）に寄せる。変えたマスは edited に残す。
 import { writeFileSync } from 'node:fs';
 import { ARTS, type Art } from './art.ts';
 import { cluesOfBitmap, countA, countB, logicSolve } from '../src/nono.ts';
+import { KINDS, measure } from './difficulty.ts';
 
-const SIZES = [5, 6, 7, 8, 9, 10, 11, 12];
-const WORLD_NAMES = ['はじめの いっぽ', 'ちいさな なかま', 'まいにちの もの', 'いきものの もり', 'のはらと うみ', 'まちの ひとこま', 'ふしぎな せかい', 'おおきな えほん'];
+const SIZES = [5, 6, 7, 8, 9, 10, 11, 12, 13];
+const COUNTS = [5, 5, 5, 5, 5, 5, 5, 5, 3];
+const WORLD_NAMES = ['はじめの いっぽ', 'ちいさな なかま', 'まいにちの もの', 'いきものの もり', 'のはらと うみ', 'まちの ひとこま', 'ふしぎな せかい', 'おおきな えほん', 'ひろい ぼうけん'];
 
 interface Parsed {
   w: number;
@@ -98,39 +101,142 @@ function repair(p: Parsed): number[] | null {
   return pick;
 }
 
-const out: unknown[] = [];
-let idx = 0;
-for (let wi = 0; wi < 8; wi++) {
-  const levels: unknown[] = [];
-  for (let k = 0; k < 5; k++, idx++) {
-    const a = ARTS[idx];
-    if (!a) throw new Error(`絵が足りない: ${idx}`);
-    const p = parse(a);
-    let edited: number[] = [];
-    if (!solvable(p)) {
-      const r = repair(p);
-      if (!r) throw new Error(`${a.name}: 整えられない`);
-      edited = r;
+
+/** 目標の深さ。ワールドが進むほど、同じワールドの中でも後ろの面ほど深い。 */
+const targetDepth = (wi: number, k: number): number => 2 + Math.round(0.7 * wi + 0.35 * k);
+
+interface Cand {
+  idx: number[];
+  depth: number;
+  cost: number; // 痛みの合計（小さいほど絵を崩さない）
+}
+
+const depthOf = (p: Parsed): number => {
+  const m = measure(cluesOfBitmap(p.bits, p.w, p.h), p.w, p.h);
+  return m.solved ? m.depth : -1;
+};
+
+/** 左右対称に近い絵か（対称な絵は、片側だけの変更が目立つ） */
+function symmetric(p: Parsed): boolean {
+  let same = 0;
+  for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.bits[y * p.w + x] === p.bits[y * p.w + (p.w - 1 - x)]) same++;
+  return same / (p.w * p.h) >= 0.9;
+}
+
+/** 縁の 3 マス以内の変更で、唯一解（論理可解）のまま届く深さの一覧を作る。 */
+function candidates(p: Parsed, fixed: boolean): Cand[] {
+  const n = p.w * p.h;
+  const out: Cand[] = [];
+  const base = depthOf(p);
+  if (base >= 0) out.push({ idx: [], depth: base, cost: 0 });
+  if (fixed && base >= 0) return out;
+  const sym = symmetric(p);
+  const tryFlip = (idx: number[], cost0: number): void => {
+    let cost = cost0;
+    if (sym) {
+      // 対称な絵は、左右の相棒ごと変えるときだけ許す（片側だけ崩すと目立つ）
+      const set = new Set(idx);
+      for (const i of idx) {
+        const m = ((i / p.w) | 0) * p.w + (p.w - 1 - (i % p.w));
+        if (m !== i && !set.has(m)) cost += 3;
+      }
     }
+    const q = { ...p, bits: p.bits.slice(), col: p.col.slice() };
+    for (const i of idx) flip(q, i);
+    const d = depthOf(q);
+    if (d >= 0) out.push({ idx, depth: d, cost });
+  };
+  const pool = [];
+  for (let i = 0; i < n; i++) if (pain(p, i) <= 2) pool.push(i);
+  for (const i of pool) tryFlip([i], pain(p, i));
+  for (let a = 0; a < pool.length; a++)
+    for (let b = a + 1; b < pool.length; b++) tryFlip([pool[a]!, pool[b]!], pain(p, pool[a]!) + pain(p, pool[b]!));
+  // 3 マスは、大きい盤（8 以上）だけ。痛みが 0〜1 のマスに限る
+  const soft = p.w >= 8 ? pool.filter((i) => pain(p, i) <= 1).slice(0, 22) : [];
+  for (let a = 0; a < soft.length; a++)
+    for (let b = a + 1; b < soft.length; b++)
+      for (let c = b + 1; c < soft.length; c++) tryFlip([soft[a]!, soft[b]!, soft[c]!], pain(p, soft[a]!) + pain(p, soft[b]!) + pain(p, soft[c]!));
+  return out;
+}
+
+const score = (c: Cand, target: number): number => Math.abs(c.depth - target) * 10 + c.idx.length * 4 + c.cost;
+
+function permutations(n: number): number[][] {
+  const res: number[][] = [];
+  const rec = (cur: number[], rest: number[]): void => {
+    if (!rest.length) return void res.push(cur);
+    for (let i = 0; i < rest.length; i++) rec([...cur, rest[i]!], rest.filter((_, j) => j !== i));
+  };
+  rec([], Array.from({ length: n }, (_, i) => i));
+  return res;
+}
+
+const out: unknown[] = [];
+let artIdx = 0;
+for (let wi = 0; wi < COUNTS.length; wi++) {
+  const cnt = COUNTS[wi]!;
+  const parsed: Parsed[] = [];
+  const names: string[] = [];
+  const pals: string[][] = [];
+  for (let k = 0; k < cnt; k++, artIdx++) {
+    const a = ARTS[artIdx];
+    if (!a) throw new Error(`絵が足りない: ${artIdx}`);
+    parsed.push(parse(a));
+    names.push(a.name);
+    pals.push(a.pal);
+  }
+  // 絵ごとに候補を作り、「どの絵をどの順に置くか」を目標との差が最小になるように決める
+  const cands = parsed.map((p, k) => {
+    const fixed = !!ARTS[artIdx - cnt + k]!.fixed || p.w <= 5;
+    let c = candidates(p, fixed);
+    if (!c.length) {
+      const r = repair(p);
+      if (!r) throw new Error('整えられない');
+      c = candidates(p, fixed);
+    }
+    return c;
+  });
+  let best: { perm: number[]; pick: Cand[]; total: number } | null = null;
+  for (const perm of permutations(cnt)) {
+    let total = 0;
+    const pick: Cand[] = [];
+    for (let k = 0; k < cnt; k++) {
+      const t = targetDepth(wi, k);
+      let bc: Cand | null = null;
+      for (const c of cands[perm[k]!]!) if (!bc || score(c, t) < score(bc, t)) bc = c;
+      total += score(bc!, t);
+      pick.push(bc!);
+    }
+    if (!best || total < best.total) best = { perm, pick, total };
+  }
+  const levels: unknown[] = [];
+  for (let k = 0; k < cnt; k++) {
+    const ai = best!.perm[k]!;
+    const p = parsed[ai]!;
+    for (const i of best!.pick[k]!.idx) flip(p, i);
     const c = cluesOfBitmap(p.bits, p.w, p.h);
     const lr = logicSolve(c, p.w, p.h);
     const na = countA(c, p.w, p.h);
     const nb = countB(c, p.w, p.h);
-    if (!lr.solved || na !== 1 || nb !== 1) throw new Error(`${a.name}: 検算が合わない（logic ${lr.solved} A ${na} B ${nb}）`);
+    if (!lr.solved || na !== 1 || nb !== 1) throw new Error(`${names[ai]}: 検算が合わない（logic ${lr.solved} A ${na} B ${nb}）`);
+    const m = measure(c, p.w, p.h);
     const rows: string[] = [];
     for (let y = 0; y < p.h; y++) {
       let s = '';
       for (let x = 0; x < p.w; x++) s += p.col[y * p.w + x] ? String(p.col[y * p.w + x]) : '.';
       rows.push(s);
     }
-    console.log(`${wi + 1}-${k + 1} ${a.name} ${p.w}x${p.h} rounds=${lr.rounds} steps=${lr.steps}${edited.length ? ` 整え${edited.map((i) => `(${i % p.w},${(i / p.w) | 0})`).join('')}` : ''}`);
-    levels.push({ id: `${wi + 1}-${k + 1}`, name: a.name, w: p.w, h: p.h, pal: a.pal, rows, rounds: lr.rounds, steps: lr.steps, edited });
+    const edited = best!.pick[k]!.idx;
+    console.log(
+      `${wi + 1}-${k + 1} ${names[ai]} ${p.w}x${p.h} 深さ=${m.depth}（目標 ${targetDepth(wi, k)}） 手筋=${m.kinds} ${KINDS.map((x) => `${x}${m.count[x]}`).join(' ')}${edited.length ? ` 整え${edited.map((i) => `(${i % p.w},${(i / p.w) | 0})`).join('')}` : ''}`,
+    );
+    levels.push({ id: `${wi + 1}-${k + 1}`, name: names[ai], w: p.w, h: p.h, pal: pals[ai], rows, rounds: lr.rounds, steps: lr.steps, depth: m.depth, kinds: m.kinds, edited });
   }
-  // ワールドの中は、ライン解法の手数（steps）が少ない順 = やさしい順に並べて番号を振り直す
-  (levels as { steps: number; id: string }[]).sort((a, b) => a.steps - b.steps);
+  // ワールドの中は、深さ・手数の順（やさしい順）に並べて番号を振り直す
+  (levels as { depth: number; steps: number; id: string }[]).sort((a, b) => a.depth - b.depth || a.steps - b.steps);
   (levels as { id: string }[]).forEach((l, k) => (l.id = `${wi + 1}-${k + 1}`));
   out.push({ name: WORLD_NAMES[wi], size: SIZES[wi], levels });
 }
-if (ARTS.length !== 40) throw new Error(`絵の数が ${ARTS.length}`);
+if (ARTS.length !== 43) throw new Error(`絵の数が ${ARTS.length}`);
 writeFileSync(new URL('../src/levels.json', import.meta.url), JSON.stringify(out, null, 1) + '\n');
 console.log('levels.json を書きました');

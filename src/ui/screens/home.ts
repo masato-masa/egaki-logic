@@ -1,4 +1,4 @@
-import { ALL_LEVELS, getLevel } from '../../levels.ts';
+import { ALL_LEVELS, type LevelDef } from '../../levels.ts';
 import { iconGear } from '../icons.ts';
 import { picSvg } from '../pic.ts';
 import { openDevSheet, openSettingsSheet } from '../sheets.ts';
@@ -6,8 +6,8 @@ import type { Deps } from '../types.ts';
 
 /** ホームの絵。ドット絵が 3 つ並んでゆれる（絵はすべてコード製）。 */
 const art = (): string =>
-  ['1-3', '2-2', '3-2']
-    .map((id, i) => `<div class="hero-pic hero-${i}">${picSvg(getLevel(id)!)}</div>`)
+  ['ハート', 'ねこ', 'くま']
+    .map((name, i) => `<div class="hero-pic hero-${i}">${picSvg(ALL_LEVELS.find((l) => l.name === name) as LevelDef)}</div>`)
     .join('');
 
 export function renderHome(root: HTMLElement, deps: Deps): () => void {
@@ -22,7 +22,6 @@ export function renderHome(root: HTMLElement, deps: Deps): () => void {
         <div class="home">
           <div class="home-hero" aria-hidden="true">${art()}</div>
           <h1 class="home-title">えがきロジック</h1>
-          <p class="home-sub">ぬって えを あらわそう</p>
           <div class="home-buttons">
             <button class="home-btn primary resume-btn" type="button">${total > 0 ? 'つづきから' : 'はじめる'}</button>
             <button class="home-btn select-btn" type="button">ずかん（ステージ）</button>

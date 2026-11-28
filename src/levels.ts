@@ -10,6 +10,10 @@ export interface LevelDef {
   rows: string[];
   rounds: number;
   steps: number;
+  /** 考えの連鎖の深さ（scripts/difficulty.ts） */
+  depth: number;
+  /** 使う手筋の種類の数 */
+  kinds: number;
 }
 export interface WorldDef {
   id: string;

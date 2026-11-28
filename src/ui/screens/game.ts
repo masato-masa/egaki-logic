@@ -1,4 +1,4 @@
-import { getLevel, nextLevelId, puzzleOf, ALL_LEVELS } from '../../levels.ts';
+import { getLevel, nextLevelId, puzzleOf } from '../../levels.ts';
 import { clueOf, findHint, type Cells, type Why } from '../../nono.ts';
 import { iconBack, iconGear, iconHelp, iconHint, iconReset, iconUndo } from '../icons.ts';
 import { openHelpSheet, openSettingsSheet } from '../sheets.ts';
@@ -92,7 +92,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         </div>
         <div class="status-bar">
           <span class="stat"><span class="stat-label">ぬった</span><span class="stat-num got">0</span><span class="stat-label">/ ${total}</span></span>
-          <span class="stat"><span class="stat-label">${w}×${h}</span></span>
         </div>
       </header>
       <div class="board-wrap">
@@ -422,8 +421,9 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     if (disposed) return;
     q('.message-pic').innerHTML = picSvg(level);
     q('.message-name').textContent = level.name;
-    const got = deps.store.total();
-    q('.message-sub').textContent = `ずかん ${got} / ${ALL_LEVELS.length}${usedHint ? '' : '  ・ ヒントなし ★'}`;
+    const sub = q('.message-sub');
+    sub.textContent = '★ ヒントなし';
+    sub.hidden = usedHint;
     msg.hidden = false;
   }
 
@@ -488,7 +488,6 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     modeBtn.innerHTML = tool === 1 ? iconFill() : iconX();
     modeBtn.classList.toggle('x-mode', tool === -1);
     modeBtn.setAttribute('aria-pressed', String(tool === -1));
-    toast(tool === 1 ? 'ぬる モード' : '× モード（ぬらない しるし）', 1400);
   }
 
   const onClick = (ev: Event): void => {

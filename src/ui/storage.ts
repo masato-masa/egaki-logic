@@ -1,7 +1,21 @@
 import { ALL_LEVELS } from '../levels.ts';
 
-const KEY = 'egakilogic:v1';
-const SAVE = 'egakilogic:save:';
+// v2（2026-11-29）: 絵の入れ替えと並べ替え（難度順）で面の番号が変わったため、キーを改めた。
+// v1 の「クリア済み」は、絵の名前で v2 の面に引き継ぐ（途中経過の盤は番号に紐づくので捨てる）。
+const KEY = 'egakilogic:v2';
+const SAVE = 'egakilogic:save2:';
+const KEY_V1 = 'egakilogic:v1';
+const SAVE_V1 = 'egakilogic:save:';
+const V1_NAMES = [
+  ['おにぎり', 'ソフトクリーム', 'ハート', 'りんご', 'ほし'],
+  ['かさ', 'ねこ', 'ひよこ', 'ふうせん', 'いちご'],
+  ['すいか', 'くま', 'くるま', 'てんとうむし', 'きのこ'],
+  ['ハンマー', 'ちょうちょ', 'かめ', 'ぺんぎん', 'ケーキ'],
+  ['ヨット', 'いぬ', 'ぞう', 'にんじん', 'ぶた'],
+  ['さかな', 'ハンバーガー', 'おうち', 'ロケット', 'パンダ'],
+  ['たこ', 'とけい', 'ゆきだるま', 'ひまわり', 'ふくろう'],
+  ['トラック', 'くじら', 'ライオン', 'ねこ(すわり)', 'うさぎ'],
+];
 type Rec = { clear: 1; hintless: boolean };
 
 /** 保存できない環境（プライベートモードなど）でも落ちないように、メモリへ逃がす。 */
@@ -39,6 +53,25 @@ export class Progress {
       if (p && typeof p === 'object') this.data = p;
     } catch {
       this.data = {};
+    }
+    this.migrateV1();
+  }
+  private migrateV1(): void {
+    try {
+      const raw = kv.get(KEY_V1);
+      if (!raw) return;
+      const old = JSON.parse(raw) as Record<string, Rec>;
+      for (const [oldId, rec] of Object.entries(old)) {
+        const [w, k] = oldId.split('-').map(Number);
+        const name = V1_NAMES[(w ?? 0) - 1]?.[(k ?? 0) - 1];
+        const lv = name ? ALL_LEVELS.find((l) => l.name === name) : undefined;
+        if (lv && !this.data[lv.id]) this.data[lv.id] = { clear: 1, hintless: !!rec?.hintless };
+      }
+      this.save();
+      kv.del(KEY_V1);
+      for (let w = 1; w <= 8; w++) for (let k = 1; k <= 5; k++) kv.del(`${SAVE_V1}${w}-${k}`);
+    } catch {
+      /* 壊れた古いデータは無視 */
     }
   }
   private save(): void {
