@@ -1,0 +1,105 @@
+.home-screen {
+  text-align: center;
+}
+.home-title {
+  margin-bottom: 4px;
+  font-size: 2.1rem;
+  letter-spacing: 0.06em;
+}
+.home-sub {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.home-hero {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 auto 14px;
+  width: min(86vw, 320px);
+  padding: 22px 12px 18px;
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: 0 4px 14px rgb(115 80 86 / 0.1);
+}
+.hero-pic {
+  flex: 1;
+  animation: bob 2.4s ease-in-out infinite;
+}
+.hero-1 {
+  animation-delay: -0.8s;
+}
+.hero-2 {
+  animation-delay: -1.6s;
+}
+.hero-pic .pic {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* ステージ選択 = 図鑑 */
+.zk-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.zk-card {
+  appearance: none;
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform 80ms ease-out;
+}
+.zk-card:active:not(.locked) {
+  transform: translateY(2px);
+}
+.zk-card.locked {
+  background: var(--surface-2);
+  cursor: default;
+  opacity: 0.7;
+}
+.zk-card.got {
+  background: #fffdf8;
+}
+.zk-pic {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.zk-pic .pic {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+}
+.zk-q {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+.zk-lock {
+  font-size: 1rem;
+}
+.zk-star {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  font-size: 12px;
+  color: var(--star);
+}
