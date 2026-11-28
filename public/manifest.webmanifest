@@ -8,7 +8,28 @@
   "theme_color": "#f6f5ef",
   "orientation": "portrait",
   "icons": [
-    { "src": "/egaki-logic/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/egaki-logic/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "/egaki-logic/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/egaki-logic/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/egaki-logic/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/egaki-logic/",
+  "description": "数字から塗るマスを推理して絵を完成させるお絵かきロジック（ノノグラム）。無料・登録不要。",
+  "lang": "ja",
+  "categories": [
+    "games",
+    "puzzle"
   ]
 }
