@@ -24,12 +24,8 @@ function openSheet(body: string, wire?: (root: HTMLElement, close: () => void) =
 
 export function openHelpSheet(): void {
   openSheet(
-    `<h2 class="sheet-title">遊びかた</h2>
-     <ul class="help-list">
-       <li>よこ・たての 数字は、れんぞくして ぬる マスの 長さ。「3 1」なら 3 マス、あいて、1 マス。</li>
-       <li>タップで ぬる。なぞると まとめて ぬれる。長おしか 右下の ボタンで「ぬらない」の ×。</li>
-       <li>ぜんぶ 正しく ぬると、絵が あらわれる。ヒントは 論理で 決まる 1 マスを 教えてくれる。</li>
-     </ul>
+    `<h2 class="sheet-title">遊び方</h2>
+     <ul class="help-list" style="list-style:none;padding-left:0"><li>縦横の数字は連続して塗るマスの長さ。ルールどおりに塗って絵を完成させます。</li></ul>
      <button class="sheet-btn sheet-close" type="button">とじる</button>`,
   );
 }
