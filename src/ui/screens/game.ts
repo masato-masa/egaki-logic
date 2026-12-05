@@ -24,15 +24,15 @@ function reasonText(axis: 'row' | 'col', line: number, why: Why, value: 1 | -1):
   const act = value === 1 ? 'ぬる' : '×';
   switch (why) {
     case 'zero':
-      return `${label}は 0 なので、ぜんぶ ×`;
+      return `${label}は 0 なので、全部 ×`;
     case 'done':
-      return `${label}は 数字ぶん ぬれたので、ここは ×`;
+      return `${label}は数字ぶんぬれたので、ここは ×`;
     case 'full':
-      return `${label}は ぴったり入るので、ここは ${act}`;
+      return `${label}はぴったり入るので、ここは ${act}`;
     case 'overlap':
-      return `${label}は 数字が大きいので、ここは かならず ぬる`;
+      return `${label}は数字が大きいので、ここは必ずぬる`;
     default:
-      return `${label}の 数字と まわりから、ここは ${act}と きまる`;
+      return `${label}の数字と周りから、ここは ${act}と決まる`;
   }
 }
 
@@ -83,7 +83,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     <div class="app app-game game-screen">
       <header class="header">
         <div class="header-row">
-          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="もどる">${iconBack()}</button></div>
+          <div class="header-left"><button class="icon-btn back-btn" type="button" aria-label="戻る">${iconBack()}</button></div>
           <h1 class="title">${level.id}</h1>
           <div class="header-actions">
             <button class="icon-btn help-btn" type="button" aria-label="遊びかた">${iconHelp()}</button>
@@ -104,10 +104,10 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         </div>
       </div>
       <footer class="footer">
-        <button class="tool undo-btn" type="button" aria-label="もどす" disabled>${iconUndo()}</button>
-        <button class="tool retry-btn" type="button" aria-label="やりなおし">${iconReset()}</button>
+        <button class="tool undo-btn" type="button" aria-label="戻す" disabled>${iconUndo()}</button>
+        <button class="tool retry-btn" type="button" aria-label="やり直し">${iconReset()}</button>
         <button class="tool hint-btn" type="button" aria-label="ヒント">${iconHint()}</button>
-        <button class="tool mode-btn" type="button" aria-label="ぬる と × の きりかえ" aria-pressed="false">${iconFill()}</button>
+        <button class="tool mode-btn" type="button" aria-label="ぬると × の切り替え" aria-pressed="false">${iconFill()}</button>
       </footer>
       <div class="overlay game-message" hidden>
         <div class="sheet message-card">
@@ -116,7 +116,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
           <p class="message-name"></p>
           <p class="message-sub"></p>
           <div class="message-buttons">
-            <button class="sheet-btn next-btn" type="button">つぎへ</button>
+            <button class="sheet-btn next-btn" type="button">次へ</button>
             <button class="sheet-btn quiet select-btn" type="button">ずかんへ</button>
           </div>
         </div>
@@ -231,7 +231,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => (toastEl.hidden = true), ms);
   };
-  if (level.id === '1-1' && !deps.store.isCleared('1-1')) toast('タップで ぬる。ゆびで なぞると まとめて ぬれるよ', 4200);
+  if (level.id === '1-1' && !deps.store.isCleared('1-1')) toast('タップでぬる。指でなぞるとまとめてぬれるよ', 4200);
 
   function clearHintMarks(): void {
     field.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint'));
@@ -464,7 +464,7 @@ export function renderGame(root: HTMLElement, levelId: string, deps: Deps): () =
         else paintCell(i);
       }
       sfx.wrong();
-      toast(`まちがっている マスが ${wrong} つ あるよ（赤）`, 3200);
+      toast(`間違っているマスが ${wrong} つあるよ（赤）`, 3200);
       later(() => {
         forceBad = false;
         for (let i = 0; i < n; i++) {
